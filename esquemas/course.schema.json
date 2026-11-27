@@ -20,6 +20,8 @@
         "properties": {
           "orden": { "type": "integer", "minimum": 1 },
           "paso": { "type": "string" },
+          "instruccion": { "type": "string", "minLength": 1 },
+          "pistas": { "type": "array", "maxItems": 2, "items": { "type": "string", "minLength": 1 } },
           "componentes": {
             "type": "array",
             "items": {

@@ -15,7 +15,10 @@ _FICHA = json.dumps({"nivel": "N1", "titulo": "Pieza", "que_hace": "algo",
 _ENSAMBLADO = json.dumps({"niveles": ["guiado"], "accesibilidad": ["subtitulos", "mas_tiempo", "sin_destellos"],
                           "duracion_objetivo_min": 12,
                           "umbrales": {"errores_hasta_pista_1": 1, "errores_hasta_pista_2": 2,
-                                       "factor_tiempo_experto": 1.5, "reintentos_maximos": 3}})
+                                       "factor_tiempo_experto": 1.5, "reintentos_maximos": 3},
+                          "textos": [{"instruccion": f"Completa el paso {i} de forma segura.",
+                                      "pistas": ["Revisa la indicacion del paso."]}
+                                     for i in range(3)]})
 
 
 def test_flujo_completo_avanza_hasta_validado(escenario_carpinteria, catalogo_tmp, validador, tmp_path):

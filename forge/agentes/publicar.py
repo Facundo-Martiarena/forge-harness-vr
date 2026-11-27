@@ -35,8 +35,14 @@ class AgentePublicar(Agente):
         mapa, _ = separar_frontmatter(ruta_mapa.read_text(encoding="utf-8"))
 
         criticos = _componentes_criticos(escenario, ctx.catalogo)
+        overrides = escenario.get("overrides", [])
+        textos_por_orden = _leer_textos(ctx.raiz)
+        if not (ctx.raiz / "textos.md").exists():
+            incidencias_iniciales = ["falta textos.md generado"] if ctx.validador else []
+        else:
+            incidencias_iniciales = []
         pasos: list[dict] = []
-        incidencias: list[str] = []
+        incidencias: list[str] = incidencias_iniciales
         for i, fila in enumerate(mapa.get("filas", []), 1):
             # Un paso puede tener varias piezas; cada una es un componente del paso.
             componentes: list[dict] = []
@@ -55,19 +61,27 @@ class AgentePublicar(Agente):
                 if not impl.get("unity") or not impl.get("viroo"):
                     incidencias.append(f"paso {i}: la pieza '{pid}' no tiene implementacion Unity/VIROO")
                     continue
-                parametros = [{"nombre": o["parametro"], "valor": o["valor"]}
-                              for o in escenario.get("overrides", []) if o["componente"] == pid]
+                parametros = _params_efectivos(pieza, overrides, pid)
                 componentes.append({
                     "componente": pid,
                     "critico": pid in criticos,
                     **({"parametros": parametros} if parametros else {}),
                     "implementacion": {"unity": impl["unity"], "viroo": impl["viroo"]},
                 })
-            pasos.append({
+            paso = {
                 "orden": i,
                 "paso": str(fila.get("paso", "")).strip(),
                 "componentes": componentes,
-            })
+            }
+            texto = textos_por_orden.get(i)
+            if texto is None:
+                if ctx.validador:
+                    incidencias.append(f"paso {i}: falta el texto generado")
+            else:
+                paso["instruccion"] = texto.get("instruccion", "")
+                if texto.get("pistas"):
+                    paso["pistas"] = list(texto["pistas"])
+            pasos.append(paso)
 
         if incidencias:
             # Produce el diagnostico pero NO publica (se queda en 'validado').
@@ -83,6 +97,11 @@ class AgentePublicar(Agente):
             "reglas": "rules.json",
             "pasos": pasos,
         }
+        if ctx.validador:
+            errores_course = ctx.validador.validar_esquema("course", course)
+            errores_course += ctx.validador.validar_privacidad(json.dumps(course, ensure_ascii=False))
+            if errores_course:
+                return Resultado(ok=True, avanza=False, mensaje="course no valido: " + "; ".join(errores_course))
         return Resultado(
             ok=True,
             artefactos=[Artefacto(
@@ -105,3 +124,26 @@ def _componentes_criticos(escenario: dict, catalogo) -> set[str]:
             if paso.get("critico") and paso.get("componente"):
                 criticos.add(paso["componente"])
     return criticos
+
+
+def _params_efectivos(pieza, overrides: list, pid: str) -> list[dict]:
+    """Parametros que recibe Unity: los por_defecto de la ficha, pisados por los
+    overrides del escenario (el override gana)."""
+    valores: dict = {}
+    for p in pieza.datos.get("parametros", []):
+        nombre = p.get("nombre")
+        if nombre and "por_defecto" in p:
+            valores[nombre] = p["por_defecto"]
+    for o in overrides:
+        if o.get("componente") == pid and o.get("parametro"):
+            valores[o["parametro"]] = o.get("valor")
+    return [{"nombre": n, "valor": v} for n, v in valores.items()]
+
+
+def _leer_textos(raiz) -> dict[int, dict]:
+    """Textos por paso (orden -> {instruccion, pistas}) si ya se redactaron."""
+    ruta = raiz / "textos.md"
+    if not ruta.exists():
+        return {}
+    datos, _ = separar_frontmatter(ruta.read_text(encoding="utf-8"))
+    return {t.get("orden"): t for t in datos.get("textos", []) if isinstance(t, dict)}

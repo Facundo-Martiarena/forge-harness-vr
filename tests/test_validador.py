@@ -78,6 +78,20 @@ def test_condiciones_seguridad_segun_orden_del_mapa():
     assert v.validar_condiciones_seguridad({}, []) == []  # sin condiciones
 
 
+def test_validar_textos_rechaza_vacio_o_corto():
+    v = _v()
+    mapa = [{"paso": "A"}, {"paso": "B"}]
+    assert v.validar_textos([
+        {"orden": 1, "paso": "A", "instruccion": "Desconecta el generador y bloquea"},
+        {"orden": 2, "paso": "B", "instruccion": "Comprueba el equipo de proteccion"},
+    ], mapa) == []
+    assert v.validar_textos([{"orden": 1, "paso": "A", "instruccion": ""}], mapa)
+    assert v.validar_textos([
+        {"orden": 1, "paso": "B", "instruccion": "Desconecta el generador y bloquea"},
+        {"orden": 2, "paso": "A", "instruccion": "Comprueba el equipo de proteccion"},
+    ], mapa)
+
+
 def test_fichas_semilla_cumplen_el_esquema():
     from forge.catalogo import separar_frontmatter
 

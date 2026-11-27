@@ -101,6 +101,13 @@ class AgenteEnsamblar(Agente):
             "horas_creacion": None,
         }
         rules = {"version": "1.0.0", "umbrales": umbrales, "accesibilidad": accesibilidad}
+        textos = {"escenario": ctx.raiz.name, "textos": _textos(filas, propuesta)}
+        errores_textos = ctx.validador.validar_esquema("textos", textos) if ctx.validador else []
+        errores_textos += ctx.validador.validar_privacidad(
+            json.dumps(textos, ensure_ascii=False)
+        ) if ctx.validador else []
+        if errores_textos:
+            return Resultado(ok=False, mensaje="textos generados no validos: " + "; ".join(errores_textos))
 
         return Resultado(
             ok=True,
@@ -117,8 +124,39 @@ class AgenteEnsamblar(Agente):
                     contenido=json.dumps(rules, ensure_ascii=False, indent=2) + "\n",
                     datos=rules,
                 ),
+                Artefacto(
+                    tipo="textos",
+                    nombre_fichero="textos.md",
+                    contenido=componer_frontmatter(textos, _cuerpo_textos(textos)),
+                    datos=textos,
+                ),
             ],
         )
+
+
+def _textos(filas: list, propuesta: dict) -> list[dict]:
+    """Preserva cobertura: textos ausentes quedan vacíos para que verificar bloquee."""
+    crudos = propuesta.get("textos", [])
+    textos = []
+    for i, fila in enumerate(filas):
+        paso = str(fila.get("paso", "")).strip()
+        t = crudos[i] if i < len(crudos) and isinstance(crudos[i], dict) else {}
+        instruccion = str(t.get("instruccion", "")).strip()
+        crudas_pistas = t.get("pistas", [])
+        pistas = [str(p).strip() for p in crudas_pistas if isinstance(p, str) and p.strip()] if isinstance(crudas_pistas, list) else []
+        textos.append({"orden": i + 1, "paso": paso, "instruccion": instruccion, "pistas": pistas})
+    return textos
+
+
+def _cuerpo_textos(textos: dict) -> str:
+    lineas = [f"# Textos · {textos['escenario']}", ""]
+    for t in textos["textos"]:
+        lineas.append(f"## {t['orden']}. {t['paso']}")
+        lineas.append(t["instruccion"])
+        for j, p in enumerate(t.get("pistas", []), 1):
+            lineas.append(f"- Pista {j}: {p}")
+        lineas.append("")
+    return "\n".join(lineas).rstrip() + "\n"
 
 
 def _unicos(it) -> list[str]:

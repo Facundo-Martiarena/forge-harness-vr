@@ -41,7 +41,25 @@ def test_genera_dos_artefactos(catalogo, tmp_path):
 
     assert res.ok
     tipos = {a.tipo for a in res.artefactos}
-    assert tipos == {"escenario", "rules"}
+    assert tipos == {"escenario", "rules", "textos"}
+
+
+def test_genera_textos_por_paso_sin_fallback(catalogo, tmp_path):
+    esc = _escenario_con_mapa(tmp_path)
+    propuesta = json.dumps({
+        "textos": [{"instruccion": "Coloca el equipo de proteccion", "pistas": ["Empieza por el casco"]}]
+    })
+    ctx = Contexto(raiz=esc, modelo=ModeloFake(por_defecto=propuesta), catalogo=catalogo)
+    textos = next(a.datos for a in AgenteEnsamblar().ejecutar(ctx).artefactos if a.tipo == "textos")["textos"]
+
+    assert len(textos) == 3                                   # una por paso del mapa (_MAPA)
+    assert textos[0]["instruccion"] == "Coloca el equipo de proteccion"
+    assert textos[0]["pistas"] == ["Empieza por el casco"]
+    assert textos[1]["instruccion"] == ""  # falta texto generado: no sintetizar contenido publicable
+    from forge.validador import Validador
+    assert Validador(__import__("pathlib").Path(__file__).resolve().parents[1] / "esquemas").validar_esquema(
+        "textos", {"escenario": "demo", "textos": textos}
+    )
 
 
 def test_el_codigo_fija_cobertura_bloques_y_nuevos(catalogo, tmp_path):

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/textos",
+  "title": "Textos de instruccion y pistas por paso",
+  "type": "object",
+  "required": ["textos"],
+  "properties": {
+    "escenario": { "type": "string" },
+    "textos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["orden", "instruccion"],
+        "properties": {
+          "orden": { "type": "integer", "minimum": 1 },
+          "paso": { "type": "string" },
+          "instruccion": { "type": "string", "minLength": 1 },
+          "pistas": { "type": "array", "maxItems": 2, "items": { "type": "string", "minLength": 1 } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

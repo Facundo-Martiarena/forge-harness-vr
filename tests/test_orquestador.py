@@ -91,6 +91,11 @@ def test_cadena_completa_mapear_fichas_ensamblar(escenario_carpinteria, catalogo
             "duracion_objetivo_min": 12,
             "umbrales": {"errores_hasta_pista_1": 1, "errores_hasta_pista_2": 2,
                          "factor_tiempo_experto": 1.5, "reintentos_maximos": 3},
+            "textos": [
+                {"instruccion": f"Completa el paso {i} de forma segura.",
+                 "pistas": ["Revisa la indicacion del paso."]}
+                for i in range(10)
+            ],
         }
     )
     modelo = ModeloFake(

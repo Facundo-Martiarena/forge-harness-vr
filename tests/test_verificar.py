@@ -30,6 +30,10 @@ def _escenario(tmp_path, escenario=None, rules=None):
     esc.mkdir()
     (esc / "escenario.md").write_text(componer_frontmatter(escenario or _ESCENARIO_OK, "# Escenario\n"))
     (esc / "rules.json").write_text(json.dumps(rules or _RULES_OK))
+    (esc / "mapa.md").write_text(componer_frontmatter({"filas": [{"paso": "Paso de prueba"}]}, "# Mapa\n"))
+    (esc / "textos.md").write_text(componer_frontmatter({"textos": [
+        {"orden": 1, "paso": "Paso de prueba", "instruccion": "Completa el paso de prueba con seguridad", "pistas": []}
+    ]}, "# Textos\n"))
     return esc
 
 
@@ -70,6 +74,10 @@ def _con_condicion(tmp_path, condiciones, orden_piezas):
     filas = [{"paso": p, "pieza": p, "existe": True} for p in orden_piezas]
     mapa = {"escenario": "demo", "total": len(filas), "cobertura": 1.0, "filas": filas}
     (esc / "mapa.md").write_text(componer_frontmatter(mapa, "# Mapa\n"))
+    (esc / "textos.md").write_text(componer_frontmatter({"textos": [
+        {"orden": i, "paso": paso, "instruccion": f"Completa con seguridad el paso {i} correctamente", "pistas": []}
+        for i, paso in enumerate(orden_piezas, 1)
+    ]}, "# Textos\n"))
     return esc
 
 
@@ -88,6 +96,18 @@ def test_condicion_seguridad_violada_rechaza(catalogo, validador, tmp_path):
     res = AgenteVerificar().ejecutar(_ctx(esc, catalogo, validador))
     assert res.avanza is False
     assert "debe ir antes" in res.mensaje
+
+
+def test_textos_incompletos_rechazan(catalogo, validador, tmp_path):
+    esc = _escenario(tmp_path)
+    mapa = {"escenario": "demo", "filas": [{"paso": "Paso A"}, {"paso": "Paso B"}]}
+    (esc / "mapa.md").write_text(componer_frontmatter(mapa, "# Mapa\n"))
+    (esc / "textos.md").write_text(componer_frontmatter(
+        {"escenario": "demo", "textos": [{"orden": 1, "paso": "Paso A", "instruccion": ""}]}, "# T\n"))
+    res = AgenteVerificar().ejecutar(_ctx(esc, catalogo, validador))
+    assert res.avanza is False
+    assert "instruccion" in res.mensaje
+    assert "cobertura" in res.mensaje
 
 
 def test_falla_sin_escenario_ensamblado(catalogo, validador, tmp_path):

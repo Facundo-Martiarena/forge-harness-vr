@@ -147,6 +147,28 @@ class Validador:
                 )
         return errores
 
+    def validar_textos(self, textos: list, mapa_filas: list) -> list[str]:
+        """Comprueba que cada paso tiene una instruccion util: no vacia ni trivial.
+        Las pistas son opcionales; la instruccion no."""
+        errores: list[str] = []
+        if not mapa_filas:
+            return ["falta mapa.md para comprobar cobertura y orden de textos"]
+        if len(textos) != len(mapa_filas):
+            errores.append(f"cobertura de textos incorrecta: {len(textos)} para {len(mapa_filas)} pasos")
+        for i, fila in enumerate(mapa_filas):
+            t = textos[i] if i < len(textos) and isinstance(textos[i], dict) else {}
+            orden = t.get("orden", "?")
+            paso_esperado = str(fila.get("paso", "")).strip()
+            if orden != i + 1 or str(t.get("paso", "")).strip() != paso_esperado:
+                errores.append(f"paso {i + 1}: textos fuera de orden o asociados a otro paso")
+            instruccion = str(t.get("instruccion", "")).strip()
+            if len(instruccion) < 8:
+                errores.append(f"paso {orden}: la instruccion esta vacia o es demasiado corta")
+            pistas = t.get("pistas", [])
+            if not isinstance(pistas, list) or len(pistas) > 2 or any(not isinstance(p, str) or not p.strip() for p in pistas):
+                errores.append(f"paso {orden}: las pistas deben ser hasta dos textos no vacios")
+        return errores
+
     # --- entrada unica para el orquestador ---
 
     def validar(

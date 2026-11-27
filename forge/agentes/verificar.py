@@ -43,13 +43,26 @@ class AgenteVerificar(Agente):
             mapa, _ = separar_frontmatter(ruta_mapa.read_text(encoding="utf-8"))
             mapa_filas = mapa.get("filas", [])
 
+        # Textos de instruccion/pistas por paso (si ya se redactaron).
+        textos_filas: list = []
+        ruta_textos = ctx.raiz / "textos.md"
+        textos = {}
+        if ruta_textos.exists():
+            textos, _ = separar_frontmatter(ruta_textos.read_text(encoding="utf-8"))
+            textos_filas = textos.get("textos", [])
+        elif not ruta_mapa.exists():
+            # Compatibilidad con escenarios históricos sin mapa: el texto sigue siendo obligatorio.
+            textos_filas = []
+
         v = ctx.validador
         comprobaciones = [
             ("escenario.md cumple el esquema", v.validar_esquema("escenario", escenario)),
             ("rules.json cumple el esquema", v.validar_esquema("rules", rules)),
-            ("sin datos personales ni informacion clinica", v.validar_privacidad(texto_esc) + v.validar_privacidad(texto_rules)),
+            ("sin datos personales ni informacion clinica", v.validar_privacidad(texto_esc) + v.validar_privacidad(texto_rules) + v.validar_privacidad(ruta_textos.read_text(encoding="utf-8") if ruta_textos.exists() else "")),
+            ("textos cumplen el esquema", v.validar_esquema("textos", textos) if ruta_textos.exists() else ["falta textos.md"]),
             ("bloques y pasos criticos integros", v.validar_pasos_criticos(escenario, ctx.catalogo)),
             ("condiciones de seguridad respetadas", v.validar_condiciones_seguridad(escenario, mapa_filas)),
+            ("textos de instruccion completos", v.validar_textos(textos_filas, mapa_filas) if mapa_filas else []),
         ]
         incidencias = [e for _, errores in comprobaciones for e in errores]
         aprobado = not incidencias

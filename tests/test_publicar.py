@@ -39,6 +39,11 @@ def _escenario(tmp_path, mapa=None):
     esc.mkdir()
     (esc / "escenario.md").write_text(componer_frontmatter(_ESCENARIO, "# Escenario\n"))
     (esc / "mapa.md").write_text(componer_frontmatter(mapa or _MAPA, "# Mapa\n"))
+    textos = {"escenario": "aerogenerador-demo", "textos": [
+        {"orden": i, "paso": fila["paso"], "instruccion": f"Completa con seguridad el paso {i} correctamente", "pistas": []}
+        for i, fila in enumerate((mapa or _MAPA)["filas"], 1)
+    ]}
+    (esc / "textos.md").write_text(componer_frontmatter(textos, "# Textos\n"))
     return esc
 
 
@@ -89,6 +94,20 @@ def test_no_publica_pieza_en_borrador(catalogo_tmp, validador, tmp_path):
     assert res.avanza is False and "borrador" in res.mensaje
 
 
+def test_adjunta_textos_por_paso_si_existen(catalogo, validador, tmp_path):
+    esc = _escenario(tmp_path)
+    textos = {"escenario": "aerogenerador-demo", "textos": [
+        {"orden": i, "paso": fila["paso"], "instruccion": "Lee la orden de trabajo con calma",
+         "pistas": ["Mira las condiciones de viento"]}
+        for i, fila in enumerate(_MAPA["filas"], 1)
+    ]}
+    (esc / "textos.md").write_text(componer_frontmatter(textos, "# T\n"))
+    course = AgentePublicar().ejecutar(_ctx(esc, catalogo, validador)).artefactos[0].datos
+    assert course["pasos"][0]["instruccion"] == "Lee la orden de trabajo con calma"
+    assert course["pasos"][0]["pistas"] == ["Mira las condiciones de viento"]
+    assert validador.validar("course", datos=course) == []
+
+
 def test_orquestador_valida_a_publicado(catalogo, validador, tmp_path):
     esc = _escenario(tmp_path)
     escribir_estado(esc, Estado.VALIDADO)
@@ -108,7 +127,6 @@ def test_exporta_parametros_solo_en_pasos_de_la_pieza(catalogo, validador, tmp_p
     pasos = AgentePublicar().ejecutar(_ctx(esc, catalogo, validador)).artefactos[0].datos["pasos"]
     comp = pasos[1]["componentes"][0]  # 'Desconectar' -> selector-estado
     assert comp["componente"] == "selector-estado"
-    assert comp["parametros"] == [{"nombre": "estado_inicial", "valor": "OFF"}]
-    # ningun otro componente lleva parametros
-    otros = [c for p in pasos for c in p["componentes"] if c["componente"] != "selector-estado"]
-    assert all("parametros" not in c for c in otros)
+    params = {p["nombre"]: p["valor"] for p in comp["parametros"]}
+    assert params["estado_inicial"] == "OFF"      # el override gana sobre el por_defecto
+    assert params["estados"] == ["ON", "OFF"]     # por_defecto exportado (no solo overrides)
