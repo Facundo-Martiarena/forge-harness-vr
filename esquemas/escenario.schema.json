@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/escenario",
+  "title": "Cabecera de un escenario ensamblado",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "creado_por",
+    "bloques",
+    "niveles",
+    "accesibilidad",
+    "cobertura_catalogo",
+    "componentes_nuevos"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "creado_por": { "type": "string", "enum": ["virtualware", "formador"] },
+    "bloques": { "type": "array", "items": { "type": "string" } },
+    "duracion_objetivo_min": { "type": ["integer", "null"], "minimum": 1 },
+    "niveles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["guiado", "autonomo", "examen"] }
+    },
+    "accesibilidad": {
+      "type": "array",
+      "items": { "type": "string" },
+      "allOf": [
+        { "contains": { "const": "subtitulos" } },
+        { "contains": { "const": "mas_tiempo" } },
+        { "contains": { "const": "sin_destellos" } }
+      ]
+    },
+    "cobertura_catalogo": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "componentes_nuevos": { "type": "array", "items": { "type": "string" } },
+    "horas_creacion": { "type": ["number", "null"] },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["componente", "parametro", "valor"],
+        "properties": {
+          "componente": { "type": "string" },
+          "parametro": { "type": "string" },
+          "valor": {}
+        },
+        "additionalProperties": false
+      }
+    },
+    "condiciones_seguridad": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["requiere", "antes_de"],
+        "properties": {
+          "requiere": { "type": "string" },
+          "antes_de": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": true
+}

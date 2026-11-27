@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/mapa",
+  "title": "Resultado del agente mapear (pasos -> piezas del catalogo)",
+  "type": "object",
+  "required": ["total", "cobertura", "filas"],
+  "properties": {
+    "escenario": { "type": "string" },
+    "total": { "type": "integer", "minimum": 0 },
+    "cobertura": { "type": "number", "minimum": 0, "maximum": 1 },
+    "filas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["paso"],
+        "properties": {
+          "paso": { "type": "string" },
+          "pieza": { "type": "string" },
+          "existe": { "type": "boolean" },
+          "parcial": { "type": "boolean" },
+          "piezas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["pieza", "existe"],
+              "properties": {
+                "pieza": { "type": "string" },
+                "existe": { "type": "boolean" },
+                "parcial": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "nota": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/peticion",
+  "title": "Peticion de cambio del formador (Bucle 2)",
+  "type": "object",
+  "required": ["id", "escenario", "solicitante", "estado", "ruta", "cambios"],
+  "properties": {
+    "id": { "type": "string" },
+    "escenario": { "type": "string" },
+    "version_base": { "type": ["string", "null"] },
+    "solicitante": { "type": "string", "enum": ["formador"] },
+    "fecha": { "type": "string" },
+    "estado": {
+      "type": "string",
+      "enum": ["redactada", "en_revision", "info_solicitada", "aprobada", "rechazada", "aplicada"]
+    },
+    "ruta": { "type": "string", "enum": ["auto", "vw"] },
+    "texto_original": { "type": "string" },
+    "pregunta_vw": { "type": "string" },
+    "respuesta_formador": { "type": "string" },
+    "motivo_rechazo": { "type": "string" },
+    "aplicada_version": { "type": ["string", "null"] },
+    "cambios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["objetivo", "despues", "ruta"],
+        "properties": {
+          "objetivo": { "type": "string" },
+          "antes": {},
+          "despues": {},
+          "editable_por": { "type": ["string", "null"] },
+          "ruta": { "type": "string", "enum": ["auto", "vw"] },
+          "motivo": { "type": "string" },
+          "id_sugerido": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

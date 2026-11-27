@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Objetivo del escenario propuesto (no exportable a Unity)",
+  "type": "object",
+  "required": [
+    "objetivo"
+  ],
+  "properties": {
+    "objetivo": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/rules",
+  "title": "Umbrales de adaptacion (rules.json)",
+  "type": "object",
+  "required": ["version", "umbrales"],
+  "properties": {
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "umbrales": {
+      "type": "object",
+      "required": [
+        "errores_hasta_pista_1",
+        "errores_hasta_pista_2",
+        "factor_tiempo_experto",
+        "reintentos_maximos"
+      ],
+      "properties": {
+        "errores_hasta_pista_1": { "type": "integer", "minimum": 1 },
+        "errores_hasta_pista_2": { "type": "integer", "minimum": 1 },
+        "factor_tiempo_experto": { "type": "number", "minimum": 1 },
+        "reintentos_maximos": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "accesibilidad": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

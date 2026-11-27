@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.idea/
+
+# Índice local de memoria (incluye diarios SQLite)
+indice.sqlite3
+indice.sqlite3-*

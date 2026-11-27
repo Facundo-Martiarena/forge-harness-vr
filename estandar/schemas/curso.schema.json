@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ficha documental del curso",
+  "type": "object",
+  "required": [
+    "id",
+    "titulo",
+    "estado"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "titulo": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "estado": {
+      "const": "borrador"
+    }
+  }
+}

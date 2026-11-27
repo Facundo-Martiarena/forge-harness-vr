@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge/esquemas/componente",
+  "title": "Ficha de componente del catalogo",
+  "type": "object",
+  "required": ["id", "nivel", "version", "estado"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "nivel": { "type": "string", "enum": ["N0", "N1", "N2", "N3", "N4"] },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "estado": { "type": "string", "enum": ["borrador", "estable", "obsoleto"] },
+    "implementacion": {
+      "type": "object",
+      "properties": {
+        "unity": { "type": "string" },
+        "viroo": { "type": "string" }
+      }
+    },
+    "depende_de": { "type": "array", "items": { "type": "string" } },
+    "parametros": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nombre", "editable_por"],
+        "properties": {
+          "nombre": { "type": "string" },
+          "editable_por": { "type": "string", "enum": ["virtualware", "formador"] }
+        }
+      }
+    },
+    "accesibilidad": { "type": "array", "items": { "type": "string" } },
+    "datos_que_registra": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": true
+}

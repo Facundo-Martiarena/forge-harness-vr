@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Referencia de un paso de diseño (no operativo)",
+  "type": "object",
+  "required": [
+    "orden",
+    "fuente_interna"
+  ],
+  "properties": {
+    "orden": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fuente_interna": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}
