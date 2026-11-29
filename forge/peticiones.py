@@ -19,12 +19,21 @@ from forge.agentes.ensamblar import _cuerpo as _cuerpo_escenario
 from forge.agentes.fichas import preparar_ficha
 from forge.agentes.peticion import AgentePeticion, clasificar
 from forge.catalogo import Catalogo, componer_frontmatter, separar_frontmatter
+from forge.flujo import cargar_flujo
 from forge.modelo import Modelo
 from forge.validador import Validador
 
 # Campos del escenario que el driver sabe aplicar hoy (T8). Los overrides de
 # parametros de componente y la creacion de piezas nuevas llegan en T9.
 _CAMPOS_ESCENARIO_APLICABLES = {"duracion_objetivo_min", "niveles", "accesibilidad"}
+
+# La maquina de estados de la peticion es dato (event-driven). Cada transicion
+# consulta este flujo; un evento ilegal desde el estado actual se rechaza.
+_FLUJO = cargar_flujo(Path(__file__).resolve().parent.parent / "flujos" / "peticiones.json")
+
+
+class TransicionInvalida(Exception):
+    """Se pidio un evento no permitido desde el estado actual de la peticion."""
 
 
 @dataclass
@@ -82,22 +91,32 @@ def _actualizar(ruta_peticion: Path, nuevo_estado: str, **extra) -> dict:
     return datos
 
 
+def _transicion(ruta_peticion: Path, evento: str, **extra) -> dict:
+    """Aplica una transicion por evento consultando el flujo (dato). Si el evento
+    no es legal desde el estado actual, no escribe nada y lanza TransicionInvalida."""
+    estado = cargar_peticion(ruta_peticion).get("estado")
+    destino = _FLUJO.por_evento(estado, evento)
+    if destino is None:
+        raise TransicionInvalida(f"evento '{evento}' no permitido desde '{estado}'")
+    return _actualizar(ruta_peticion, destino, **extra)
+
+
 def aprobar(ruta_peticion: Path) -> dict:
-    return _actualizar(ruta_peticion, "aprobada")
+    return _transicion(ruta_peticion, "aprobar")
 
 
 def rechazar(ruta_peticion: Path, motivo: str = "") -> dict:
-    return _actualizar(ruta_peticion, "rechazada", motivo_rechazo=motivo)
+    return _transicion(ruta_peticion, "rechazar", motivo_rechazo=motivo)
 
 
 def solicitar_info(ruta_peticion: Path, pregunta: str) -> dict:
     """VW tiene dudas: pregunta al formador (bucle de aclaracion)."""
-    return _actualizar(ruta_peticion, "info_solicitada", pregunta_vw=pregunta)
+    return _transicion(ruta_peticion, "solicitar_info", pregunta_vw=pregunta)
 
 
 def responder_formador(ruta_peticion: Path, respuesta: str) -> dict:
     """El formador responde la duda; vuelve a la cola de revision de VW."""
-    return _actualizar(ruta_peticion, "en_revision", respuesta_formador=respuesta)
+    return _transicion(ruta_peticion, "responder", respuesta_formador=respuesta)
 
 
 # --- aplicar -----------------------------------------------------------------
@@ -175,7 +194,7 @@ def aplicar_peticion(
 
     if peticion["escenario"] != escenario["id"] or peticion.get("version_base") != escenario.get("version"):
         return ResultadoAplicar(False, errores=["escenario o version base no coincide"])
-    if estado not in ("redactada", "aprobada"):
+    if _FLUJO.por_evento(estado, "aplicar") is None:
         return ResultadoAplicar(False, errores=["estado no aplicable"])
     nuevo = dict(escenario)
     overrides = [dict(o) for o in escenario.get("overrides", [])]
@@ -235,7 +254,7 @@ def aplicar_peticion(
     if fichas_nuevas:
         catalogo.cargar()
     _append_ajustes(raiz, version_nueva, peticion, fecha, fichas_nuevas)
-    _actualizar(ruta_peticion, "aplicada", aplicada_version=version_nueva if toca_escenario else None)
+    _transicion(ruta_peticion, "aplicar", aplicada_version=version_nueva if toca_escenario else None)
     return ResultadoAplicar(True, version_nueva=version_nueva if toca_escenario else "", fichas_nuevas=fichas_nuevas)
 
 

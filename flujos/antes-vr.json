@@ -1,0 +1,17 @@
+{
+  "nombre": "antes-vr",
+  "estado_por_defecto": "borrador",
+  "arranque": [
+    { "si_existe": "procedimiento.md", "estado": "inicial" },
+    { "si_existe": "pasos.md", "estado": "borrador" }
+  ],
+  "pasos": [
+    { "estado": "inicial", "agente": "entender", "siguiente": "borrador" },
+    { "estado": "borrador", "agente": "mapear", "siguiente": "mapeado", "requiere": ["antecedentes"] },
+    { "estado": "mapeado", "agente": "fichas", "siguiente": "fichado" },
+    { "estado": "fichado", "agente": "ensamblar", "siguiente": "ensamblado" },
+    { "estado": "ensamblado", "agente": "verificar", "siguiente": "validado" },
+    { "estado": "validado", "agente": "publicar", "siguiente": "publicado" },
+    { "estado": "publicado", "terminal": true }
+  ]
+}

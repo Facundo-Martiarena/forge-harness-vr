@@ -14,12 +14,14 @@ from pathlib import Path
 
 from forge.agentes.base import Agente, Artefacto, Contexto, Resultado
 from forge.catalogo import separar_frontmatter
+from forge.seguridad import CONTRATO_DATOS, envolver_datos_no_confiables
 
 _RUTA_PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "entender.md"
 
 _SISTEMA = (
     "Resumes un procedimiento y lo descompones en pasos. No inventas pasos ni "
-    "datos personales ni diagnosticos. Respondes solo con el bloque JSON pedido."
+    "datos personales ni diagnosticos. Respondes solo con el bloque JSON pedido. "
+    + CONTRATO_DATOS
 )
 
 
@@ -51,7 +53,10 @@ class AgenteEntender(Agente):
             return Resultado(ok=False, mensaje="falta procedimiento.md; no hay nada que entender")
         procedimiento = ruta_proc.read_text(encoding="utf-8")
 
-        prompt = self._plantilla.format(procedimiento=procedimiento)
+        # El procedimiento es contenido de terceros: va envuelto como datos no confiables.
+        prompt = self._plantilla.format(
+            procedimiento=envolver_datos_no_confiables(procedimiento, "procedimiento")
+        )
         try:
             propuesta = _extraer_objeto(ctx.modelo.generar(prompt, sistema=_SISTEMA))
         except ValueError as exc:

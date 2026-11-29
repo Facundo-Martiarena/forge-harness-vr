@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from forge import memoria
 from forge.agentes.ensamblar import AgenteEnsamblar
@@ -6,8 +7,12 @@ from forge.agentes.fichas import AgenteFichas
 from forge.agentes.mapear import AgenteMapear
 from forge.agentes.verificar import AgenteVerificar
 from forge.estados import Estado, leer_estado
+from forge.flujo import cargar_flujo
 from forge.modelo import ModeloFake
 from forge.orquestador import Orquestador
+
+# El flujo VR, cargado como dato: es lo que antes estaba cableado en el orquestador.
+_FLUJO = cargar_flujo(Path(__file__).resolve().parent.parent / "flujos" / "antes-vr.json")
 
 # Mapeo canonico del caso carpinteria: 6 piezas existentes de 10 pasos => 0.6.
 _MAPEO_CARPINTERIA = json.dumps(
@@ -26,13 +31,14 @@ _MAPEO_CARPINTERIA = json.dumps(
 )
 
 
-def _orq(escenario, catalogo, validador, modelo, memoria_dir, agentes=None):
+def _orq(escenario, catalogo, validador, modelo, memoria_dir, registro=None):
     return Orquestador(
         raiz_escenario=escenario,
         modelo=modelo,
         catalogo=catalogo,
         validador=validador,
-        agentes=agentes or {Estado.BORRADOR: AgenteMapear()},
+        flujo=_FLUJO,
+        registro=registro or {"mapear": AgenteMapear()},
         raiz_memoria=memoria_dir,
     )
 
@@ -41,11 +47,11 @@ def test_flujo_borrador_a_mapeado(escenario_carpinteria, catalogo, validador, tm
     modelo = ModeloFake(por_defecto=_MAPEO_CARPINTERIA)
     orq = _orq(escenario_carpinteria, catalogo, validador, modelo, tmp_path / "memoria")
 
-    assert orq.estado() is Estado.BORRADOR
+    assert orq.estado() == Estado.BORRADOR
     paso = orq.ejecutar_paso()
 
     assert paso.avanzo is True
-    assert paso.estado_despues is Estado.MAPEADO
+    assert paso.estado_despues == Estado.MAPEADO
     assert leer_estado(escenario_carpinteria) is Estado.MAPEADO
 
     mapa = (escenario_carpinteria / "mapa.md").read_text()
@@ -74,7 +80,7 @@ def test_privacidad_bloquea_el_avance(escenario_carpinteria, catalogo, validador
 
     assert paso.avanzo is False
     assert any("correo" in e for e in paso.errores)
-    assert orq.estado() is Estado.BORRADOR  # no avanzo
+    assert orq.estado() == Estado.BORRADOR  # no avanzo
     assert not (escenario_carpinteria / "mapa.md").exists()  # no escribio nada
 
 
@@ -107,18 +113,18 @@ def test_cadena_completa_mapear_fichas_ensamblar(escenario_carpinteria, catalogo
     )
     orq = _orq(
         escenario_carpinteria, catalogo_tmp, validador, modelo, tmp_path / "memoria",
-        agentes={
-            Estado.BORRADOR: AgenteMapear(),
-            Estado.MAPEADO: AgenteFichas(),
-            Estado.FICHADO: AgenteEnsamblar(),
-            Estado.ENSAMBLADO: AgenteVerificar(),
+        registro={
+            "mapear": AgenteMapear(),
+            "fichas": AgenteFichas(),
+            "ensamblar": AgenteEnsamblar(),
+            "verificar": AgenteVerificar(),
         },
     )
 
     pasos = orq.ejecutar_hasta_bloqueo()
 
     assert [p.avanzo for p in pasos] == [True, True, True, True]
-    assert orq.estado() is Estado.VALIDADO
+    assert orq.estado() == Estado.VALIDADO
     assert (escenario_carpinteria / "mapa.md").exists()
     assert (escenario_carpinteria / "rules.json").exists()
     assert "APROBADO" in (escenario_carpinteria / "revision.md").read_text()

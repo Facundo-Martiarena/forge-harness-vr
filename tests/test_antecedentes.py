@@ -1,6 +1,5 @@
 from forge import memoria
 from forge.agentes.mapear import AgenteMapear
-from forge.estados import Estado
 from forge.modelo import ModeloFake
 from forge.orquestador import Orquestador
 
@@ -17,7 +16,7 @@ def test_reconstruye_y_refleja_ediciones_y_borrados(tmp_path, validador):
     assert consulta() == []
 
 
-def test_mapear_recibe_solo_antecedentes_pertinentes_y_publicables(tmp_path, catalogo, validador):
+def test_mapear_recibe_solo_antecedentes_pertinentes_y_publicables(tmp_path, catalogo, validador, flujo_vr):
     raiz = tmp_path / "demo"
     raiz.mkdir()
     (raiz / "pasos.md").write_text("Montar mordaza")
@@ -26,7 +25,7 @@ def test_mapear_recibe_solo_antecedentes_pertinentes_y_publicables(tmp_path, cat
                       ("privado", "Mordaza de prueba: ejemplo@example.org")]:
         memoria.guardar(notas, tema, que, "motivo", "taller", "observacion")
     modelo = ModeloFake(por_defecto='[{"paso":"Montar","pieza":"mordaza"}]')
-    orq = Orquestador(raiz, modelo, catalogo, validador, {Estado.BORRADOR: AgenteMapear()}, notas)
+    orq = Orquestador(raiz, modelo, catalogo, validador, flujo_vr, {"mapear": AgenteMapear()}, notas)
     assert orq.ejecutar_paso().avanzo
     prompt, = modelo.llamadas
     assert "Mordaza de apoyo doble" in prompt

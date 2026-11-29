@@ -5,7 +5,7 @@ version: 1.0.0
 estado: estable
 implementacion:
   unity: HiTwoMate.Adaptive.OrdenTrabajo
-  viroo: UpdateHelpScreenStep + WaitForTriggerStep
+  viroo: AT_Trigger_Compatible
 parametros:
   - {nombre: texto_orden, tipo: texto, editable_por: formador}
   - {nombre: condiciones, tipo: lista, editable_por: virtualware}

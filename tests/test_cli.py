@@ -31,7 +31,7 @@ def test_flujo_completo_avanza_hasta_validado(escenario_carpinteria, catalogo_tm
     orq.ejecutar_hasta_bloqueo()
 
     # Mapea piezas NUEVA => publicar bloquea; el flujo llega hasta validado.
-    assert orq.estado() is Estado.VALIDADO
+    assert orq.estado() == Estado.VALIDADO
     assert (escenario_carpinteria / "course.spec.json").exists() is False
     assert (escenario_carpinteria / "revision.md").exists()
 

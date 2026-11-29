@@ -44,11 +44,11 @@ def test_estado_inicial_si_hay_procedimiento(tmp_path):
     assert leer_estado(esc) is Estado.INICIAL  # inferido: hay procedimiento crudo
 
 
-def test_orquestador_inicial_a_borrador(catalogo, validador, tmp_path):
+def test_orquestador_inicial_a_borrador(catalogo, validador, tmp_path, flujo_vr):
     esc = _escenario(tmp_path)
     orq = Orquestador(esc, ModeloFake(por_defecto=_RESPUESTA), catalogo, validador,
-                      {Estado.INICIAL: AgenteEntender()}, tmp_path / "memoria")
-    assert orq.estado() is Estado.INICIAL
+                      flujo_vr, {"entender": AgenteEntender()}, tmp_path / "memoria")
+    assert orq.estado() == Estado.INICIAL
     paso = orq.ejecutar_paso()
-    assert paso.avanzo is True and orq.estado() is Estado.BORRADOR
+    assert paso.avanzo is True and orq.estado() == Estado.BORRADOR
     assert (esc / "pasos.md").exists() and (esc / "brief.md").exists()

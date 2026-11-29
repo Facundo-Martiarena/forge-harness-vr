@@ -1,0 +1,12 @@
+{
+  "nombre": "peticiones-formador",
+  "estado_por_defecto": "redactada",
+  "pasos": [
+    { "estado": "redactada", "eventos": { "aprobar": "aprobada", "rechazar": "rechazada", "solicitar_info": "info_solicitada", "aplicar": "aplicada" } },
+    { "estado": "en_revision", "eventos": { "aprobar": "aprobada", "rechazar": "rechazada", "solicitar_info": "info_solicitada" } },
+    { "estado": "info_solicitada", "eventos": { "responder": "en_revision" } },
+    { "estado": "aprobada", "eventos": { "aplicar": "aplicada" } },
+    { "estado": "rechazada", "terminal": true },
+    { "estado": "aplicada", "terminal": true }
+  ]
+}

@@ -5,7 +5,7 @@ version: 1.0.0
 estado: estable
 implementacion:
   unity: HiTwoMate.Adaptive.PadlockPlacement
-  viroo: PlaceObjectStep
+  viroo: AT_PortOnTarget_Compatible
 depende_de: [punto-interaccion]
 parametros:
   - {nombre: objetivo, tipo: texto, editable_por: virtualware}

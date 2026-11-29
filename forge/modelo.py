@@ -20,6 +20,11 @@ class Modelo(ABC):
     def generar(self, prompt: str, *, sistema: str | None = None) -> str:
         """Devuelve texto a partir de un prompt (y un mensaje de sistema opcional)."""
 
+    @property
+    def id(self) -> str:
+        """Identificador del proveedor/modelo para la traza (p.ej. 'fake')."""
+        return "modelo"
+
 
 class ModeloFake(Modelo):
     """Modelo programable para tests.
@@ -27,6 +32,8 @@ class ModeloFake(Modelo):
     Si alguna clave de `respuestas` aparece en el prompt, devuelve su valor; si no,
     devuelve `por_defecto` (o un eco del prompt). Registra las llamadas.
     """
+
+    id = "fake"
 
     def __init__(self, respuestas: dict[str, str] | None = None, por_defecto: str = ""):
         self._respuestas = respuestas or {}
@@ -46,6 +53,10 @@ class ModeloAnthropic(Modelo):
         self._modelo = modelo
         self._api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
         self._max_tokens = max_tokens
+
+    @property
+    def id(self) -> str:
+        return self._modelo
 
     def generar(self, prompt: str, *, sistema: str | None = None) -> str:
         try:
@@ -89,6 +100,8 @@ class ModeloManual(Modelo):
     reanudable, sin red ni credenciales.
     """
 
+    id = "manual"
+
     def __init__(self, carpeta: Path):
         self.carpeta = Path(carpeta)
 
@@ -103,6 +116,31 @@ class ModeloManual(Modelo):
         if ruta_resp.exists():
             return ruta_resp.read_text(encoding="utf-8")
         raise RespuestaPendiente(ruta_prompt, ruta_resp)
+
+
+class ModeloTrazado(Modelo):
+    """Envuelve un modelo y registra cada llamada en la traza del escenario
+    (id del modelo + hash del prompt, sin texto crudo). Delega el trabajo real."""
+
+    def __init__(self, interno: Modelo, raiz: Path):
+        self._interno = interno
+        self._raiz = Path(raiz)
+
+    @property
+    def id(self) -> str:
+        return self._interno.id
+
+    def generar(self, prompt: str, *, sistema: str | None = None) -> str:
+        from forge import traza
+
+        traza.registrar(
+            self._raiz,
+            tipo="llamada_modelo",
+            modelo=self._interno.id,
+            prompt_sha=traza.hash_texto(prompt),
+            sistema_sha=traza.hash_texto(sistema) if sistema else None,
+        )
+        return self._interno.generar(prompt, sistema=sistema)
 
 
 def crear_modelo(nombre: str = "fake", **kwargs) -> Modelo:

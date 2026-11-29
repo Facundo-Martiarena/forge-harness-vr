@@ -1,8 +1,8 @@
-"""Maquina de estados del flujo del 'Antes' (Bucle 1).
+"""Vocabulario de estados del flujo del 'Antes' (Bucle 1) y su persistencia.
 
-El estado vive en disco (`escenarios/<id>/estado.txt`) y es lo que decide el
-siguiente paso. Este modulo solo define el orden y las transiciones; no ejecuta
-nada (eso es del orquestador).
+El estado vive en disco (`escenarios/<id>/estado.txt`). Este modulo solo nombra
+los estados del dominio VR y los lee/escribe; el ORDEN y las transiciones ya no
+viven aqui: son dato y los resuelve `forge/flujo.py` (el orquestador es agnostico).
 """
 
 from __future__ import annotations
@@ -23,41 +23,10 @@ class Estado(str, Enum):
     PUBLICADO = "publicado"    # terminal
 
 
-# Orden lineal del flujo. El indice marca el avance.
-ORDEN: list[Estado] = [
-    Estado.INICIAL,
-    Estado.BORRADOR,
-    Estado.MAPEADO,
-    Estado.FICHADO,
-    Estado.ENSAMBLADO,
-    Estado.VALIDADO,
-    Estado.PUBLICADO,
-]
-
 NOMBRE_FICHERO_ESTADO = "estado.txt"
 
-
-class EstadoPeticion(str, Enum):
-    """Maquina de estados de una peticion del formador (Bucle 2), paralela a la
-    del escenario. No es lineal: desde `en_revision` se puede ir a aclaracion.
-    """
-
-    REDACTADA = "redactada"            # la IA la estructuro y clasifico
-    EN_REVISION = "en_revision"        # esperando decision de Virtualware
-    INFO_SOLICITADA = "info_solicitada"  # VW tiene dudas; pregunta al formador
-    APROBADA = "aprobada"              # VW dio el OK
-    RECHAZADA = "rechazada"            # VW la rechazo
-    APLICADA = "aplicada"             # la IA aplico/creo el cambio
-
-
-def siguiente(estado: Estado) -> Estado | None:
-    """Devuelve el estado posterior, o None si ya es terminal."""
-    i = ORDEN.index(estado)
-    return ORDEN[i + 1] if i + 1 < len(ORDEN) else None
-
-
-def es_terminal(estado: Estado) -> bool:
-    return siguiente(estado) is None
+# La maquina de estados de la peticion del formador (Bucle 2) vive como dato en
+# `flujos/peticiones.json` y la conduce `forge/peticiones.py` (event-driven).
 
 
 def leer_estado(raiz_escenario: Path) -> Estado:
@@ -76,8 +45,10 @@ def leer_estado(raiz_escenario: Path) -> Estado:
     return Estado.BORRADOR
 
 
-def escribir_estado(raiz_escenario: Path, estado: Estado) -> None:
-    """Persiste el estado del escenario en disco."""
+def escribir_estado(raiz_escenario: Path, estado: Estado | str) -> None:
+    """Persiste el estado del escenario en disco. Acepta un `Estado` (vocabulario
+    VR) o un `str` cualquiera (el orquestador trabaja con estados como texto)."""
     raiz = Path(raiz_escenario)
     raiz.mkdir(parents=True, exist_ok=True)
-    (raiz / NOMBRE_FICHERO_ESTADO).write_text(estado.value + "\n", encoding="utf-8")
+    valor = estado.value if isinstance(estado, Estado) else str(estado)
+    (raiz / NOMBRE_FICHERO_ESTADO).write_text(valor + "\n", encoding="utf-8")

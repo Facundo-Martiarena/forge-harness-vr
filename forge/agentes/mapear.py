@@ -112,7 +112,19 @@ class AgenteMapear(Agente):
                     datos=datos,
                 )
             ],
+            resumen_memoria=_resumen_memoria(cobertura, filas),
         )
+
+
+def _resumen_memoria(cobertura: float, filas: list[dict]) -> str:
+    """Nota de dominio para la memoria: cobertura y los mapeos al catalogo existente.
+    La arma el propio agente (antes la cableaba el orquestador por nombre)."""
+    resumen = f"cobertura del catalogo: {cobertura}"
+    pares = [f"{f['paso']}: {pz['pieza']}"
+             for f in filas for pz in piezas_de(f) if pz.get("existe")]
+    if pares:
+        resumen += "; mapeos del catálogo: " + "; ".join(pares)
+    return resumen
 
 
 def _score_pieza(pz: dict) -> float:

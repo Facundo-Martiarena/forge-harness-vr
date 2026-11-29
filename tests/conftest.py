@@ -4,9 +4,16 @@ from pathlib import Path
 import pytest
 
 from forge.catalogo import Catalogo
+from forge.flujo import cargar_flujo
 from forge.validador import Validador
 
 RAIZ_REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def flujo_vr():
+    """El flujo VR del 'Antes', cargado como dato (flujos/antes-vr.json)."""
+    return cargar_flujo(RAIZ_REPO / "flujos" / "antes-vr.json")
 
 
 @pytest.fixture

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cuestionario",
+  "description": "Respuesta a un cuestionario de diseño de formación VR. Cada respuesta referencia una pregunta del maestro (estandar/cuestionario.yaml) y lleva un valor no vacío.",
+  "type": "object",
+  "required": ["cuestionario", "respuestas"],
+  "additionalProperties": false,
+  "properties": {
+    "cuestionario": { "type": "string", "minLength": 1 },
+    "respuestas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "valor"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "valor": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

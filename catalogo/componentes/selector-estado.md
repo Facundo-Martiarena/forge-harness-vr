@@ -5,7 +5,7 @@ version: 1.0.0
 estado: estable
 implementacion:
   unity: HiTwoMate.Adaptive.LotoMachineState
-  viroo: WaitForObjectInteractionStep + XRSimpleInteractable
+  viroo: AT_PortOnTarget_Compatible
 depende_de: [punto-interaccion]
 parametros:
   - {nombre: estados, tipo: lista, por_defecto: ["ON", "OFF"], editable_por: virtualware}

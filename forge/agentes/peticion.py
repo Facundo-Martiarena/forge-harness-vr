@@ -19,12 +19,14 @@ from pathlib import Path
 
 from forge.agentes.base import Agente, Artefacto, Contexto, Resultado
 from forge.catalogo import componer_frontmatter, separar_frontmatter
+from forge.seguridad import CONTRATO_DATOS, envolver_datos_no_confiables
 
 _RUTA_PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "peticion.md"
 
 _SISTEMA = (
     "Conviertes el pedido del formador en cambios estructurados. No decides si se "
-    "aplican. No inventas datos personales ni diagnosticos. Solo el bloque JSON."
+    "aplican. No inventas datos personales ni diagnosticos. Solo el bloque JSON. "
+    + CONTRATO_DATOS
 )
 
 # Campos del escenario que el formador puede ajustar (CONTEXTO §4.1 Bucle 2).
@@ -92,10 +94,11 @@ class AgentePeticion(Agente):
             return Resultado(ok=False, mensaje="falta escenario.md; no hay escenario que ajustar")
         escenario, _ = separar_frontmatter(ruta_esc.read_text(encoding="utf-8"))
 
+        # El pedido del formador es texto libre de terceros: va envuelto como datos.
         prompt = self._plantilla.format(
             escenario=json.dumps(escenario, ensure_ascii=False),
             parametros=ctx.catalogo.resumen_para_prompt(),
-            pedido=self._texto,
+            pedido=envolver_datos_no_confiables(self._texto, "pedido_del_formador"),
         )
         try:
             propuestas = _extraer_lista(ctx.modelo.generar(prompt, sistema=_SISTEMA))

@@ -47,6 +47,8 @@ class Resultado:
     artefactos: list[Artefacto] = field(default_factory=list)
     mensaje: str = ""
     avanza: bool = True  # si False, se escriben los artefactos pero NO se avanza de estado
+    salida: str | None = None  # etiqueta de rama elegida por el agente (si el paso bifurca)
+    resumen_memoria: str | None = None  # nota de dominio que el agente aporta a la memoria
 
     @property
     def datos(self) -> dict:

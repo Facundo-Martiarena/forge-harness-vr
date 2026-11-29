@@ -1,0 +1,60 @@
+# Cuestionario maestro de diseño de formación VR
+#
+# Formato computable del cuestionario que hoy se rellena como prosa en
+# `procedimiento.md`. Cuatro bloques (Contexto, Aprendizaje, Calibración, Diseño)
+# y 16 preguntas. Cada pregunta declara su `tipo` de respuesta:
+#   - abierta: texto libre
+#   - opcion_multiple: una o varias de `opciones`
+#   - multiple_mas_abierta: opciones + un texto libre complementario
+#
+# Las respuestas (un documento aparte) se validan con `esquemas/cuestionario.schema.json`.
+
+version: 1.0.0
+
+preguntas:
+  # --- 1. Contexto ---
+  - {id: c1, bloque: contexto, tipo: abierta,
+     texto: "¿A quién va dirigida y con qué nivel de partida?"}
+  - {id: c2, bloque: contexto, tipo: abierta,
+     texto: "¿Cuántos alumnos por sesión?"}
+  - {id: c3, bloque: contexto, tipo: opcion_multiple,
+     texto: "Necesidades de accesibilidad declaradas",
+     opciones: [subtitulos, mas_tiempo, sin_destellos, modo_sentado, una_mano, alto_contraste]}
+  - {id: c4, bloque: contexto, tipo: abierta,
+     texto: "¿Dónde ocurre? Describe el espacio y sus condiciones."}
+
+  # --- 2. Aprendizaje ---
+  - {id: a1, bloque: aprendizaje, tipo: abierta,
+     texto: "¿Qué debe ser capaz de hacer el alumno al terminar?"}
+  - {id: a2, bloque: aprendizaje, tipo: opcion_multiple,
+     texto: "¿Cómo se evalúa?",
+     opciones: [pasos_correctos, normas_seguridad, numero_errores, tiempo_ejecucion]}
+  - {id: a3, bloque: aprendizaje, tipo: abierta,
+     texto: "Errores que no pueden ocurrir y sus consecuencias"}
+  - {id: a4, bloque: aprendizaje, tipo: opcion_multiple,
+     texto: "Nivel de dificultad objetivo",
+     opciones: [basico, intermedio, avanzado]}
+
+  # --- 3. Calibración ---
+  - {id: cal1, bloque: calibracion, tipo: opcion_multiple,
+     texto: "¿Hay experto del sector disponible para calibrar?",
+     opciones: [si, no]}
+  - {id: cal2, bloque: calibracion, tipo: abierta,
+     texto: "Tiempos de referencia del experto por paso"}
+  - {id: cal3, bloque: calibracion, tipo: abierta,
+     texto: "Errores habituales de principiante observados"}
+  - {id: cal4, bloque: calibracion, tipo: multiple_mas_abierta,
+     texto: "Tolerancias aceptables y su justificación",
+     opciones: [estricta, media, amplia]}
+
+  # --- 4. Diseño ---
+  - {id: d1, bloque: diseno, tipo: opcion_multiple,
+     texto: "Modos de ejecución a ofrecer",
+     opciones: [guiado, autonomo, examen]}
+  - {id: d2, bloque: diseno, tipo: multiple_mas_abierta,
+     texto: "Pistas por nivel y su contenido",
+     opciones: [nivel_1, nivel_2]}
+  - {id: d3, bloque: diseno, tipo: abierta,
+     texto: "Escenarios sorpresa a activar (si procede)"}
+  - {id: d4, bloque: diseno, tipo: abierta,
+     texto: "Duración objetivo de la sesión en minutos"}

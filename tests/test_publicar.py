@@ -1,7 +1,7 @@
 import json
 
 from forge.agentes.base import Contexto
-from forge.agentes.publicar import AgentePublicar
+from forge.agentes.publicar import AgentePublicar, firmar_aprobacion
 from forge.catalogo import componer_frontmatter
 from forge.estados import Estado, escribir_estado
 from forge.modelo import ModeloFake
@@ -34,7 +34,7 @@ _MAPA = {
 }
 
 
-def _escenario(tmp_path, mapa=None):
+def _escenario(tmp_path, mapa=None, aprobar=True):
     esc = tmp_path / "aerogenerador-demo"
     esc.mkdir()
     (esc / "escenario.md").write_text(componer_frontmatter(_ESCENARIO, "# Escenario\n"))
@@ -44,6 +44,8 @@ def _escenario(tmp_path, mapa=None):
         for i, fila in enumerate((mapa or _MAPA)["filas"], 1)
     ]}
     (esc / "textos.md").write_text(componer_frontmatter(textos, "# Textos\n"))
+    if aprobar:
+        firmar_aprobacion(esc, "una persona autorizada")
     return esc
 
 
@@ -71,6 +73,43 @@ def test_marca_criticos_segun_el_bloque(catalogo, validador, tmp_path):
     por_pieza = {c["componente"]: c["critico"] for p in course["pasos"] for c in p["componentes"]}
     assert por_pieza["selector-estado"] is True       # paso critico de bloque-loto
     assert por_pieza["orden-trabajo"] is False          # no es parte del bloque critico
+
+
+def test_sin_aprobacion_humana_no_publica(catalogo, validador, tmp_path):
+    # La publicación exige una firma humana explícita que ningún agente da.
+    esc = _escenario(tmp_path, aprobar=False)
+    res = AgentePublicar().ejecutar(_ctx(esc, catalogo, validador))
+    assert res.avanza is False and "aprob" in res.mensaje.lower()
+    assert res.artefactos == []  # no produce course.spec sin firma
+
+
+def test_aprobacion_de_otra_version_no_publica(catalogo, validador, tmp_path):
+    esc = _escenario(tmp_path, aprobar=False)
+    firmar_aprobacion(esc, "persona", fecha="2026-11-29")
+    # El escenario cambia de versión después de firmar: la firma ya no vale.
+    escenario = componer_frontmatter({**_ESCENARIO, "version": "1.1.0"}, "# Escenario\n")
+    (esc / "escenario.md").write_text(escenario)
+    res = AgentePublicar().ejecutar(_ctx(esc, catalogo, validador))
+    assert res.avanza is False and "versión" in res.mensaje.lower()
+
+
+def test_instrumento_medida_es_generico_sin_default_de_dominio(catalogo):
+    # Pieza genérica: no debe hornear un dominio (eléctrico) en sus por_defecto.
+    pieza = catalogo.obtener("instrumento-medida")
+    params = {x["nombre"]: x for x in pieza.datos["parametros"]}
+    assert "por_defecto" not in params["magnitud"]
+    assert "por_defecto" not in params["valor_objetivo"]
+
+
+def test_sin_override_no_arrastra_default_electrico(catalogo, validador, tmp_path):
+    # Un escenario que usa instrumento-medida sin fijar magnitud/valor no hereda
+    # 'tension'/'0 V': cada escenario pone su magnitud (eléctrica, cota en mm, etc.).
+    esc = _escenario(tmp_path)
+    course = AgentePublicar().ejecutar(_ctx(esc, catalogo, validador)).artefactos[0].datos
+    comps = [c for p in course["pasos"] for c in p["componentes"] if c["componente"] == "instrumento-medida"]
+    assert comps
+    valores = [pv["valor"] for c in comps for pv in c.get("parametros", [])]
+    assert "tension" not in valores and "0 V" not in valores
 
 
 def test_no_publica_pieza_inexistente(catalogo, validador, tmp_path):
@@ -108,14 +147,14 @@ def test_adjunta_textos_por_paso_si_existen(catalogo, validador, tmp_path):
     assert validador.validar("course", datos=course) == []
 
 
-def test_orquestador_valida_a_publicado(catalogo, validador, tmp_path):
+def test_orquestador_valida_a_publicado(catalogo, validador, tmp_path, flujo_vr):
     esc = _escenario(tmp_path)
     escribir_estado(esc, Estado.VALIDADO)
     orq = Orquestador(esc, ModeloFake(), catalogo, validador,
-                      {Estado.VALIDADO: AgentePublicar()}, tmp_path / "memoria")
+                      flujo_vr, {"publicar": AgentePublicar()}, tmp_path / "memoria")
     paso = orq.ejecutar_paso()
 
-    assert paso.avanzo is True and orq.estado() is Estado.PUBLICADO
+    assert paso.avanzo is True and orq.estado() == Estado.PUBLICADO
     course = json.loads((esc / "course.spec.json").read_text())
     assert len(course["pasos"]) == 4
 

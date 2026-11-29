@@ -17,9 +17,13 @@ El fichero se escribe junto a `rules.json`; en Unity ambos van a
 from __future__ import annotations
 
 import json
+from datetime import date
+from pathlib import Path
 
 from forge.agentes.base import Agente, Artefacto, Contexto, Resultado
-from forge.catalogo import piezas_de, separar_frontmatter
+from forge.catalogo import componer_frontmatter, piezas_de, separar_frontmatter
+
+NOMBRE_APROBACION = "aprobacion.md"
 
 
 class AgentePublicar(Agente):
@@ -33,6 +37,17 @@ class AgentePublicar(Agente):
             return Resultado(ok=False, mensaje="faltan escenario.md o mapa.md")
         escenario, _ = separar_frontmatter(ruta_esc.read_text(encoding="utf-8"))
         mapa, _ = separar_frontmatter(ruta_mapa.read_text(encoding="utf-8"))
+
+        # Puerta de firma humana: publicar exige una aprobación explícita (quién +
+        # fecha + versión) que ningún agente crea; la firma un humano con `forge aprobar`.
+        aprobacion = _leer_aprobacion(ctx.raiz)
+        if aprobacion is None:
+            return Resultado(ok=True, avanza=False,
+                             mensaje=f"falta aprobación humana ({NOMBRE_APROBACION}) para publicar")
+        if aprobacion.get("version") != escenario.get("version"):
+            return Resultado(ok=True, avanza=False, mensaje=(
+                f"la aprobación es de la versión '{aprobacion.get('version')}', "
+                f"no de la versión actual '{escenario.get('version')}'"))
 
         criticos = _componentes_criticos(escenario, ctx.catalogo)
         overrides = escenario.get("overrides", [])
@@ -111,6 +126,31 @@ class AgentePublicar(Agente):
                 datos=course,
             )],
         )
+
+
+def _leer_aprobacion(raiz) -> dict | None:
+    """Devuelve la aprobación firmada (si existe y lleva `aprobado_por`), o None."""
+    ruta = Path(raiz) / NOMBRE_APROBACION
+    if not ruta.exists():
+        return None
+    datos, _ = separar_frontmatter(ruta.read_text(encoding="utf-8"))
+    return datos if datos.get("aprobado_por") else None
+
+
+def firmar_aprobacion(raiz, por: str, fecha: str | None = None) -> dict:
+    """Acción HUMANA (vía `forge aprobar`): firma la publicación del escenario para
+    su versión actual. No la ejecuta ningún agente; es la decisión de una persona."""
+    raiz = Path(raiz)
+    escenario, _ = separar_frontmatter((raiz / "escenario.md").read_text(encoding="utf-8"))
+    datos = {
+        "escenario": escenario.get("id"),
+        "version": escenario.get("version"),
+        "aprobado_por": por,
+        "fecha": fecha or date.today().isoformat(),
+    }
+    cuerpo = f"# Aprobación de publicación\n\nFirmado por **{por}** para la versión {datos['version']}.\n"
+    (raiz / NOMBRE_APROBACION).write_text(componer_frontmatter(datos, cuerpo), encoding="utf-8")
+    return datos
 
 
 def _componentes_criticos(escenario: dict, catalogo) -> set[str]:
